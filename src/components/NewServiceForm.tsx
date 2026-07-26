@@ -1,74 +1,107 @@
-import { useState } from 'react';
-import type { ServiceOrder } from '../types';
+import { useState, useEffect } from 'react';
+import type { Client, CreateServiceOrderData } from '../types';
+import { getClients } from '../services/clientService';
+import { createServiceOrder } from '../services/serviceOrderService';
 
-interface FormProps {
-  onAddService: (novaOS: ServiceOrder) => void;
+interface NewServiceFormProps {
+  onSuccess: () => void; 
 }
 
-export function NewServiceForm({ onAddService }: FormProps) {
-  const [cliente, setCliente] = useState('');
-  const [modelo, setModelo] = useState('');
-  const [defeito, setDefeito] = useState('');
-  const [status, setStatus] = useState<'Aberto' | 'Finalizado'>('Aberto');
+export const NewServiceForm = ({ onSuccess }: NewServiceFormProps) => {
+  // guardar os dados da API e do formulario
+  const [clients, setClients] = useState<Client[]>([]);
+  const [clientId, setClientId] = useState('');
+  const [device, setDevice] = useState('');
+  const [issue, setIssue] = useState('');
+  
 
-  const handleSalvar = (e: React.FormEvent) => {
-    e.preventDefault(); 
-    
-    const novaOrdem: ServiceOrder = {
-      id: Date.now(), 
-      cliente,
-      modelo,
-      defeito,
-      status,
+  // busca os clientes na API 
+  useEffect(() => {
+    const loadClients = async () => {
+      try {
+        const data = await getClients();
+        setClients(data);
+      } catch (error) {
+        console.error("Failed to load clients", error);
+      }
     };
+    loadClients();
+  }, []);
 
-    
-    onAddService(novaOrdem);
-    
-    
-    setCliente('');
-    setModelo('');
-    setDefeito('');
-    setStatus('Aberto');
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const newOrder: CreateServiceOrderData = {
+        clientId: Number(clientId),
+        device: device,
+        issue: issue,
+      };
+
+      await createServiceOrder(newOrder);
+
+      setClientId('');
+      setDevice('');
+      setIssue('');
+
+
+      onSuccess();
+    } catch (error) {
+      console.error("Falha ao criar a ordem de serviço", error);
+      alert("Erro ao criar Ordem de Serviço. Verifique os dados.");
+    }
   };
 
   return (
-    <form onSubmit={handleSalvar} className="flex flex-col gap-3 bg-white p-6 shadow-md rounded-md border">
-      <h2 className="font-bold text-xl mb-2 text-gray-800">Nova Ordem de Serviço</h2>
+    <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+      <h3 className="text-xl font-semibold mb-4 text-gray-800">Nova Ordem de Serviço</h3>
       
-      <input 
-        className="border border-gray-300 p-2 rounded focus:outline-none focus:border-blue-500" 
-        placeholder="Nome do Cliente" 
-        value={cliente} 
-        onChange={e => setCliente(e.target.value)} 
-        required 
-      />
-      <input 
-        className="border border-gray-300 p-2 rounded focus:outline-none focus:border-blue-500" 
-        placeholder="Modelo do Aparelho" 
-        value={modelo} 
-        onChange={e => setModelo(e.target.value)} 
-        required 
-      />
-      <input 
-        className="border border-gray-300 p-2 rounded focus:outline-none focus:border-blue-500" 
-        placeholder="Defeito relatado" 
-        value={defeito} 
-        onChange={e => setDefeito(e.target.value)} 
-        required 
-      />
-      <select 
-        className="border border-gray-300 p-2 rounded focus:outline-none focus:border-blue-500"
-        value={status} 
-        onChange={e => setStatus(e.target.value as 'Aberto' | 'Finalizado')}
-      >
-        <option value="Aberto">Aberto</option>
-        <option value="Finalizado">Finalizado</option>
-      </select>
-      
-      <button type="submit" className="mt- bg-emerald-700 text-white font-bold py-2 rounded hover:bg-blue-700 transition">
-        Salvar 
-      </button>
-    </form>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-600 mb-1">Cliente</label>
+          <select
+            required
+            value={clientId}
+            onChange={(e) => setClientId(e.target.value)}
+            className="w-full rounded-md border border-gray-300 shadow-sm p-2 focus:border-blue-500 focus:ring-blue-500 bg-white"
+          >
+            <option value="" disabled>Selecione um cliente...</option>
+            {clients.map(client => (
+              <option key={client.id} value={client.id}>
+                {client.name} ({client.phone})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-600 mb-1">Modelo do Aparelho</label>
+          <input
+            type="text"
+            required
+            value={device}
+            onChange={(e) => setDevice(e.target.value)}
+            className="w-full rounded-md border border-gray-300 shadow-sm p-2 focus:border-blue-500 focus:ring-blue-500"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-600 mb-1">Defeito Relatado</label>
+          <textarea
+            required
+            value={issue}
+            onChange={(e) => setIssue(e.target.value)}
+            className="w-full rounded-md border border-gray-300 shadow-sm p-2 focus:border-blue-500 focus:ring-blue-500"
+            rows={3}
+          />
+        </div>
+
+        <button
+          type="submit"
+          className="w-full bg-emerald-900 text-white px-4 py-2 rounded-md transition font-medium mt-2"
+        >
+          Salvar
+        </button>
+      </form>
+    </div>
   );
-}
+};
