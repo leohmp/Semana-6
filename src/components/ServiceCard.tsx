@@ -1,22 +1,68 @@
 import type { ServiceOrder } from '../types';
 
 interface ServiceCardProps {
-  data: ServiceOrder;
+  order: ServiceOrder;
+  onDelete: (id: number) => void;
 }
 
-export function ServiceCard({ data }: ServiceCardProps) {
-  const statusClasses = data.status === 'Aberto' 
-    ? 'bg-green-100 border-green-500 text-green-900' 
-    : 'bg-red-100 border-red-500 text-red-900';
+export const ServiceCard = ({ order, onDelete }: ServiceCardProps) => {
+  const getStatusBadge = (status: string) => {
+    let colorClasses = '';
+    let translatedStatus = status;
+
+    // a cor e a tradução sao definidas baseada no status recebido da API
+    switch (status) {
+      case 'open':
+        colorClasses = 'bg-yellow-100 text-yellow-800';
+        translatedStatus = 'Aberto';
+        break;
+      case 'in_progress': 
+        colorClasses = 'bg-blue-100 text-blue-800';
+        translatedStatus = 'Em Andamento';
+        break;
+      case 'completed': 
+        colorClasses = 'bg-green-100 text-green-800';
+        translatedStatus = 'Concluído';
+        break;
+      case 'cancelled': 
+        colorClasses = 'bg-red-100 text-red-800';
+        translatedStatus = 'Cancelado';
+        break;
+      default:
+        colorClasses = 'bg-gray-100 text-gray-800';
+        break;
+    }
+
+    return (
+      <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${colorClasses}`}>
+        {translatedStatus}
+      </span>
+    );
+  };
 
   return (
-    <div className={`p-4 rounded-md border-l-4 shadow-sm mb-4 ${statusClasses}`}>
-      <h3 className="font-bold text-lg">{data.cliente}</h3>
-      <p><strong>Modelo:</strong> {data.modelo}</p>
-      <p><strong>Defeito:</strong> {data.defeito}</p>
-      <p className="mt-2 font-semibold bg-white inline-block px-2 py-1 rounded">
-        Status: {data.status}
-      </p>
+    <div className="bg-white p-5 rounded-lg shadow-sm border border-gray-200 flex justify-between items-start hover:shadow-md transition">
+      <div className="space-y-2">
+        <div className="flex items-center space-x-3">
+          <h4 className="text-lg font-bold text-gray-800">{order.device}</h4>
+          {getStatusBadge(order.status)}
+        </div>
+        
+        <p className="text-sm text-gray-600">
+          <span className="font-medium text-gray-700">Defeito:</span> {order.issue}
+        </p>
+
+        <p className="text-xs text-gray-400">
+          ID do Cliente vinculado: #{order.client_id} | Criado em: {new Date(order.created_at).toLocaleDateString('pt-BR')}
+        </p>
+      </div>
+
+      <button
+        onClick={() => onDelete(order.id)}
+        className="text-red-500 hover:text-red-700 font-medium px-3 py-1 rounded border"
+      >
+        Excluir
+      </button>
     </div>
   );
-}
+};
