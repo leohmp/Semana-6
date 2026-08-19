@@ -13,7 +13,7 @@ app.use(cookieParser());
 
 
 app.use(cors({
-    origin: 'http://localhost:5173', // URL onde o Front-End do Vite vai rodar
+    origin: 'http://localhost:8081', // URL onde o Front-End do Vite vai rodar
     credentials: true 
 }));
 
